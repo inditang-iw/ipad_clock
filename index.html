@@ -10,12 +10,13 @@ html,body{margin:0;padding:0;background:#0f2238;color:#f4efe2;overflow:hidden;fo
 #s div{position:absolute;white-space:nowrap}
 #clock{left:32px;top:6px;font:200 190px/230px "HelveticaNeue-UltraLight","Helvetica Neue",sans-serif}
 #date{left:40px;top:240px;font-size:36px}
-#lunar{left:40px;top:292px;font-size:30px;color:#f2c66d}
-.day{left:32px;width:560px;height:132px;border-top:2px solid #35506f}
-#d0{top:356px}#d1{top:502px}
+#sun,#term{left:40px;font-size:23px;color:#c5d4e8}#sun{top:332px}#term{top:362px}
+#lunar{left:40px;top:288px;font-size:30px;color:#f2c66d}
+.day{left:32px;width:560px;height:124px;border-top:2px solid #35506f}
+#d0{top:398px}#d1{top:532px}
 #s .day b{position:absolute;left:8px;top:14px;font-size:28px}
 #s .day div{left:100px;width:460px;white-space:normal;font-size:23px;line-height:30px}
-.y{top:14px;color:#8ee0ac}.n{top:76px;color:#ff9b87}
+.y{top:10px;color:#8ee0ac}.n{top:68px;color:#ff9b87}
 #w{left:624px;top:24px;width:368px;height:624px;background:#f4efe2;color:#0f2238;border-radius:18px;text-align:center}
 #w div{width:368px;left:0}
 #city{top:18px;font-size:34px}
@@ -27,7 +28,7 @@ html,body{margin:0;padding:0;background:#0f2238;color:#f4efe2;overflow:hidden;fo
 #upd{top:576px;font-size:19px;color:#5a6472}
 #s #go{position:absolute;left:434px;top:240px;width:160px;line-height:46px;text-align:center;background:#f2c66d;color:#0f2238;text-decoration:none;font-size:24px;border-radius:8px}
 </style></head><body><div id="s">
-<div id="clock">--:--</div><div id="date"></div><div id="lunar"></div>
+<div id="clock">--:--</div><div id="date"></div><div id="lunar"></div><div id="sun"></div><div id="term"></div>
 <div class="day" id="d0"></div><div class="day" id="d1"></div>
 <a id="go" href="plan.html">訓練計劃</a>
 <div id="w"><div id="city">倫敦天氣</div><div id="temp">--°</div><div id="desc">等緊資料</div><div id="wind"></div><div id="f"></div><div id="upd">未有天氣紀錄</div></div>
@@ -61,6 +62,28 @@ function info(t){
  var idx=((dn(y,m,d)-dn(2000,0,1)+54)%60+60)%60;
  return {gz:G.charAt(idx%10)+Z.charAt(idx%12),o:O[(idx%12-mb+12)%12]}
 }
+/* 倫敦日出日落 */
+var R=Math.PI/180;
+function sun(t){
+ var j=dn(t.getFullYear(),t.getMonth(),t.getDate())-dn(2000,0,1)+0.1278/360;
+ var M=(357.5291+0.98560028*j)%360*R;
+ var l=(M/R+1.9148*Math.sin(M)+0.02*Math.sin(2*M)+0.0003*Math.sin(3*M)+282.9372)%360*R;
+ var noon=2451545+j+0.0053*Math.sin(M)-0.0069*Math.sin(2*l);
+ var sd=Math.sin(l)*Math.sin(23.4397*R),cd=Math.sqrt(1-sd*sd),la=51.5074*R;
+ var w=Math.acos((Math.sin(-0.833*R)-Math.sin(la)*sd)/(Math.cos(la)*cd))/R/360;
+ function hm(J){var d=new Date(Math.round((J-2440587.5)*1440)*6e4);return p(d.getHours())+':'+p(d.getMinutes())}
+ return '日出 '+hm(noon-w)+'　日落 '+hm(noon+w)
+}
+/* 節氣：按太陽黃經計算，日期以中國標準時間為準 */
+var T='春分,清明,穀雨,立夏,小滿,芒種,夏至,小暑,大暑,立秋,處暑,白露,秋分,寒露,霜降,立冬,小雪,大雪,冬至,小寒,大寒,立春,雨水,驚蟄'.split(',');
+function sec(ms){var n=ms/864e5+2440587.5-2451545,g=(357.528+0.9856003*n)*R;
+ var l=280.46+0.9856474*n+1.915*Math.sin(g)+0.02*Math.sin(2*g);return Math.floor(((l%360+360)%360)/15)}
+function term(t){
+ var a=Date.UTC(t.getFullYear(),t.getMonth(),t.getDate())-8*36e5,k=sec(a),b=a;
+ while(sec(b)==k)b+=36e5;
+ var c=new Date(b+8*36e5),d=new Date(c.getUTCFullYear(),c.getUTCMonth(),c.getUTCDate());
+ return '下個節氣 '+T[sec(b)]+'　'+(d.getMonth()+1)+'月'+d.getDate()+'日（農曆'+lunar(d).split('年 ')[1]+'）'
+}
 var shown='';
 function tick(){
  var t=new Date();
@@ -68,6 +91,7 @@ function tick(){
  var key=t.toDateString();if(key==shown)return;shown=key;
  $('date').innerHTML=t.getFullYear()+'年'+(t.getMonth()+1)+'月'+t.getDate()+'日　星期'+WK.charAt(t.getDay());
  $('lunar').innerHTML='農曆 '+lunar(t)+'　'+info(t).gz+'日';
+ $('sun').innerHTML=sun(t);$('term').innerHTML=term(t);
  for(var i=0;i<2;i++){var x=info(new Date(t.getFullYear(),t.getMonth(),t.getDate()+i));
   $('d'+i).innerHTML='<b>'+(i?'聽日':'今日')+'<br>'+x.o[0]+'日</b><div class="y">宜　'+x.o[1]+'</div><div class="n">忌　'+x.o[2]+'</div>'}
 }
