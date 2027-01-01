@@ -110,22 +110,20 @@ function render(){
  var u=new Date(last);
  $('upd').innerHTML=(failed?'未能更新，顯示舊資料<br>':'')+'最後更新 '+(u.getMonth()+1)+'月'+u.getDate()+'日 '+p(u.getHours())+':'+p(u.getMinutes());
 }
-var Q='://api.open-meteo.com/v1/forecast?latitude=51.5074&longitude=-0.1278&current_weather=true&daily=weathercode,temperature_2m_max,temperature_2m_min&timezone=Europe%2FLondon&forecast_days=5';
-function get(scheme){
+function get(){
  var x=new XMLHttpRequest(),done=false;
- function end(j){if(done)return;done=true;
-  if(j){data=j;last=new Date().getTime();failed=false;busy=false;
+ function end(j){if(done)return;done=true;busy=false;
+  if(j){data=j;last=j.fetched*1000;failed=new Date().getTime()-last>108e5;
    try{localStorage.setItem('wx',JSON.stringify({t:last,d:j}))}catch(e){}render()}
-  else if(scheme=='https'&&location.protocol!='https:'){get('http')}
-  else{busy=false;failed=true;if(data)render();else $('upd').innerHTML='連唔到天氣服務，稍後再試'}
+  else{failed=true;if(data)render();else $('upd').innerHTML='攞唔到天氣資料，稍後再試'}
  }
  x.onreadystatechange=function(){if(x.readyState!=4)return;var j=null;
-  if(x.status==200){try{j=JSON.parse(x.responseText)}catch(e){}}end(j&&j.current_weather?j:null)};
+  if(x.status==200){try{j=JSON.parse(x.responseText)}catch(e){}}end(j&&j.current_weather&&j.fetched?j:null)};
  x.ontimeout=x.onerror=function(){end(null)};
- try{x.open('GET',scheme+Q+'&_='+new Date().getTime(),true);x.timeout=15000;x.send()}catch(e){end(null)}
+ try{x.open('GET','weather.json?_='+new Date().getTime(),true);x.timeout=15000;x.send()}catch(e){end(null)}
 }
 function check(){var n=new Date().getTime();
- if(!busy&&n-last>=36e5&&n-tried>=3e5){tried=n;busy=true;get('https')}}
+ if(!busy&&n-tried>=6e5){tried=n;busy=true;get()}}
 function fit(){var w=window.innerWidth,h=window.innerHeight,k=Math.min(w/1024,h/672);
  var s=$('s').style;s.webkitTransform=s.transform='scale('+k+')';s.left=(w-1024*k)/2+'px';s.top=(h-672*k)/2+'px'}
 try{var s=JSON.parse(localStorage.getItem('wx'));if(s){data=s.d;last=s.t;render()}}catch(e){}
