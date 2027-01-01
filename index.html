@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-HK" manifest="clock.appcache"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<title>時鐘天氣</title>
+<style>
+html,body{margin:0;padding:0;background:#0f2238;color:#f4efe2;overflow:hidden;font-family:"PingFang HK","Heiti TC",sans-serif}
+#s{position:absolute;width:1024px;height:672px;-webkit-transform-origin:0 0;transform-origin:0 0}
+#s div{position:absolute;white-space:nowrap}
+#clock{left:32px;top:6px;font:200 190px/230px "HelveticaNeue-UltraLight","Helvetica Neue",sans-serif}
+#date{left:40px;top:240px;font-size:36px}
+#lunar{left:40px;top:292px;font-size:30px;color:#f2c66d}
+.day{left:32px;width:560px;height:132px;border-top:2px solid #35506f}
+#d0{top:356px}#d1{top:502px}
+#s .day b{position:absolute;left:8px;top:14px;font-size:28px}
+#s .day div{left:100px;width:460px;white-space:normal;font-size:23px;line-height:30px}
+.y{top:14px;color:#8ee0ac}.n{top:76px;color:#ff9b87}
+#w{left:624px;top:24px;width:368px;height:624px;background:#f4efe2;color:#0f2238;border-radius:18px;text-align:center}
+#w div{width:368px;left:0}
+#city{top:18px;font-size:34px}
+#temp{top:68px;font:300 150px/165px "Helvetica Neue",sans-serif}
+#desc{top:240px;font-size:52px}
+#wind{top:314px;font-size:28px}
+#f{top:376px;border-top:2px solid #c9c0a8;padding-top:8px}
+#w #f div{position:static;height:56px;line-height:56px;font-size:28px}
+#upd{top:576px;font-size:19px;color:#5a6472}
+#s #go{position:absolute;left:434px;top:240px;width:160px;line-height:46px;text-align:center;background:#f2c66d;color:#0f2238;text-decoration:none;font-size:24px;border-radius:8px}
+</style></head><body><div id="s">
+<div id="clock">--:--</div><div id="date"></div><div id="lunar"></div>
+<div class="day" id="d0"></div><div class="day" id="d1"></div>
+<a id="go" href="plan.html">訓練計劃</a>
+<div id="w"><div id="city">倫敦天氣</div><div id="temp">--°</div><div id="desc">等緊資料</div><div id="wind"></div><div id="f"></div><div id="upd">未有天氣紀錄</div></div>
+</div>
+<script>
+(function(){
+function $(i){return document.getElementById(i)}
+function p(n){return (n<10?'0':'')+n}
+var WK='日一二三四五六',G='甲乙丙丁戊己庚辛壬癸',Z='子丑寅卯辰巳午未申酉戌亥',A='鼠牛虎兔龍蛇馬羊猴雞狗豬';
+/* 農曆資料 2025-2039 */
+var L=[0x0a6e6,0x0a4e0,0x0d260,0x0ea65,0x0d530,0x05aa0,0x076a3,0x096d0,0x04afb,0x04ad0,0x0a4d0,0x1d0b6,0x0d250,0x0d520,0x0dd45];
+function dn(y,m,d){return Math.round(Date.UTC(y,m,d)/864e5)}
+function lunar(t){
+ var o=dn(t.getFullYear(),t.getMonth(),t.getDate())-dn(2025,0,29),i,k,m,n,v,leap,list;
+ for(i=0;i<L.length;i++){v=L[i];leap=v&15;list=[];
+  for(m=1;m<=12;m++){list.push([m,(v&(0x10000>>m))?30:29,'']);if(m==leap)list.push([m,(v&0x10000)?30:29,'閏'])}
+  for(k=0;k<list.length;k++){n=list[k][1];if(o<n){var y=2025+i,d=o+1;
+    var ds=d==10?'初十':d==20?'二十':d==30?'三十':['初','十','廿'][Math.floor(d/10)]+'一二三四五六七八九'.charAt(d%10-1);
+    return G.charAt((y-4)%10)+Z.charAt((y-4)%12)+A.charAt((y-4)%12)+'年 '+list[k][2]+['正','二','三','四','五','六','七','八','九','十','十一','臘'][list[k][0]-1]+'月'+ds}
+   o-=n}
+ }
+ return ''
+}
+/* 建除十二神宜忌 */
+var C=[5.4055,3.87,5.63,4.81,5.52,5.678,7.108,7.5,7.646,8.318,7.438,7.18];
+var O=[['建','出行、上任、會友','動土、開倉'],['除','掃舍、沐浴、求醫','嫁娶、遠行'],['滿','祭祀、祈福、開市','服藥、下葬'],['平','修飾牆壁、平治道路','開渠、栽種'],['定','訂盟、嫁娶、會友','訴訟、出行'],['執','捕捉、立約、修造','搬遷、開市'],['破','破屋、壞垣、求醫','嫁娶、開市、簽約'],['危','祭祀、安床','登高、行船'],['成','嫁娶、開市、入學','訴訟'],['收','納財、收貨、入學','出行、安葬'],['開','開市、出行、嫁娶','安葬、動土'],['閉','築堤、補垣、安葬','開市、出行、求醫']];
+function info(t){
+ var y=t.getFullYear(),m=t.getMonth(),d=t.getDate(),c=y%100;
+ var term=Math.floor(c*0.2422+C[m])-Math.floor((m<2?c-1:c)/4);
+ var mb=d>=term?(m+1)%12:m%12;
+ var idx=((dn(y,m,d)-dn(2000,0,1)+54)%60+60)%60;
+ return {gz:G.charAt(idx%10)+Z.charAt(idx%12),o:O[(idx%12-mb+12)%12]}
+}
+var shown='';
+function tick(){
+ var t=new Date();
+ $('clock').innerHTML=p(t.getHours())+':'+p(t.getMinutes());
+ var key=t.toDateString();if(key==shown)return;shown=key;
+ $('date').innerHTML=t.getFullYear()+'年'+(t.getMonth()+1)+'月'+t.getDate()+'日　星期'+WK.charAt(t.getDay());
+ $('lunar').innerHTML='農曆 '+lunar(t)+'　'+info(t).gz+'日';
+ for(var i=0;i<2;i++){var x=info(new Date(t.getFullYear(),t.getMonth(),t.getDate()+i));
+  $('d'+i).innerHTML='<b>'+(i?'聽日':'今日')+'<br>'+x.o[0]+'日</b><div class="y">宜　'+x.o[1]+'</div><div class="n">忌　'+x.o[2]+'</div>'}
+}
+function wx(c){return c==0?'天晴':c<3?'間中有雲':c==3?'密雲':c<50?'有霧':c<60?'毛毛雨':c<70?'落雨':c<80?'落雪':c<83?'驟雨':c<90?'驟雪':'雷暴'}
+var last=0,data=null,busy=false,tried=0,failed=false;
+function render(){
+ if(!data)return;
+ var c=data.current_weather,d=data.daily,h='',i,now=new Date(),today=now.getFullYear()+'-'+p(now.getMonth()+1)+'-'+p(now.getDate()),n=0;
+ $('temp').innerHTML=Math.round(c.temperature)+'°';
+ $('desc').innerHTML=wx(c.weathercode);
+ $('wind').innerHTML='風速 '+Math.round(c.windspeed)+' km/h';
+ for(i=0;i<d.time.length&&n<3;i++){if(d.time[i]<=today)continue;n++;
+  var q=d.time[i].split('-');
+  h+='<div>週'+WK.charAt(new Date(+q[0],q[1]-1,+q[2]).getDay())+'　'+wx(d.weathercode[i])+'　'+Math.round(d.temperature_2m_min[i])+'–'+Math.round(d.temperature_2m_max[i])+'°</div>'}
+ $('f').innerHTML=h;
+ var u=new Date(last);
+ $('upd').innerHTML=(failed?'未能更新，顯示舊資料<br>':'')+'最後更新 '+(u.getMonth()+1)+'月'+u.getDate()+'日 '+p(u.getHours())+':'+p(u.getMinutes());
+}
+var Q='://api.open-meteo.com/v1/forecast?latitude=51.5074&longitude=-0.1278&current_weather=true&daily=weathercode,temperature_2m_max,temperature_2m_min&timezone=Europe%2FLondon&forecast_days=5';
+function get(scheme){
+ var x=new XMLHttpRequest(),done=false;
+ function end(j){if(done)return;done=true;
+  if(j){data=j;last=new Date().getTime();failed=false;busy=false;
+   try{localStorage.setItem('wx',JSON.stringify({t:last,d:j}))}catch(e){}render()}
+  else if(scheme=='https'&&location.protocol!='https:'){get('http')}
+  else{busy=false;failed=true;if(data)render();else $('upd').innerHTML='連唔到天氣服務，稍後再試'}
+ }
+ x.onreadystatechange=function(){if(x.readyState!=4)return;var j=null;
+  if(x.status==200){try{j=JSON.parse(x.responseText)}catch(e){}}end(j&&j.current_weather?j:null)};
+ x.ontimeout=x.onerror=function(){end(null)};
+ try{x.open('GET',scheme+Q+'&_='+new Date().getTime(),true);x.timeout=15000;x.send()}catch(e){end(null)}
+}
+function check(){var n=new Date().getTime();
+ if(!busy&&n-last>=36e5&&n-tried>=3e5){tried=n;busy=true;get('https')}}
+function fit(){var w=window.innerWidth,h=window.innerHeight,k=Math.min(w/1024,h/672);
+ var s=$('s').style;s.webkitTransform=s.transform='scale('+k+')';s.left=(w-1024*k)/2+'px';s.top=(h-672*k)/2+'px'}
+try{var s=JSON.parse(localStorage.getItem('wx'));if(s){data=s.d;last=s.t;render()}}catch(e){}
+window.onresize=fit;window.addEventListener('online',function(){tried=0;check()});
+document.ontouchmove=function(e){e.preventDefault()};
+$('go').onclick=function(){location.href='plan.html';return false};
+fit();tick();check();
+setInterval(function(){tick();check()},1000);
+})();
+</script></body></html>
